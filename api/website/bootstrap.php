@@ -18,6 +18,7 @@ if (getRequestMethod() !== 'GET') {
 
 try {
     $pdo = Database::getConnection();
+    ensureSubcategorySchema($pdo);
     $customer = getAuthenticatedCustomer($pdo);
     $sessionKey = resolveSessionKey($pdo);
 
@@ -27,20 +28,39 @@ try {
     $products = array_map('formatProduct', $productRows);
     $productsById = [];
     $countsByCategory = [];
+    $countsBySubcategory = [];
     foreach ($products as $p) {
         $productsById[$p['id']] = $p;
         $cat = $p['category'];
         $countsByCategory[$cat] = ($countsByCategory[$cat] ?? 0) + 1;
+        if (!empty($p['subcategory'])) {
+            $countsBySubcategory[$p['subcategory']] = ($countsBySubcategory[$p['subcategory']] ?? 0) + 1;
+        }
     }
 
-    // 2. Categories (with live product counts)
-    $catStmt = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC');
+    // 2. Categories & Subcategories (with live product counts)
+    $catRows = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC')->fetchAll();
+    $catNamesById = [];
+    foreach ($catRows as $crow) {
+        $catNamesById[$crow['id']] = (string)$crow['name'];
+    }
+
+    $subRows = $pdo->query('SELECT * FROM subcategories ORDER BY sort_order ASC, name ASC')->fetchAll();
+    $subcategories = [];
+    $subsByCategory = [];
+    foreach ($subRows as $srow) {
+        $cid = (string)$srow['category_id'];
+        $formattedSub = formatSubcategory($srow, $countsBySubcategory[$srow['id']] ?? 0, $catNamesById[$cid] ?? $cid);
+        $subcategories[] = $formattedSub;
+        $subsByCategory[$cid][] = $formattedSub;
+    }
+
     $categories = [];
-    foreach ($catStmt->fetchAll() as $row) {
+    foreach ($catRows as $row) {
         $liveCount = ($row['id'] === 'all')
             ? count($products)
             : ($countsByCategory[$row['id']] ?? (int)$row['count']);
-        $categories[] = formatCategory($row, $liveCount);
+        $categories[] = formatCategory($row, $liveCount, $subsByCategory[$row['id']] ?? []);
     }
 
     // 3. Approved Reviews
@@ -107,6 +127,7 @@ try {
     jsonSuccess([
         'products'       => $products,
         'categories'     => $categories,
+        'subcategories'  => $subcategories,
         'reviews'        => $reviews,
         'coupons'        => $coupons,
         'faqs'           => $faqs,

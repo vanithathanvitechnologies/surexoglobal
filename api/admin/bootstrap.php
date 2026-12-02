@@ -16,20 +16,41 @@ if (getRequestMethod() !== 'GET') {
 
 try {
     $pdo = Database::getConnection();
+    ensureSubcategorySchema($pdo);
     $admin = requireAdmin($pdo);
 
     // Products
     $products = array_map('formatProduct', $pdo->query('SELECT * FROM products ORDER BY created_at DESC, id ASC')->fetchAll());
     $countsByCat = [];
+    $countsBySub = [];
     foreach ($products as $p) {
         $countsByCat[$p['category']] = ($countsByCat[$p['category']] ?? 0) + 1;
+        if (!empty($p['subcategory'])) {
+            $countsBySub[$p['subcategory']] = ($countsBySub[$p['subcategory']] ?? 0) + 1;
+        }
     }
 
-    // Categories
+    // Categories + Subcategories
+    $catRows = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC')->fetchAll();
+    $catNamesById = [];
+    foreach ($catRows as $crow) {
+        $catNamesById[$crow['id']] = (string)$crow['name'];
+    }
+
+    $subRows = $pdo->query('SELECT * FROM subcategories ORDER BY sort_order ASC, name ASC')->fetchAll();
+    $subcategories = [];
+    $subsByCat = [];
+    foreach ($subRows as $srow) {
+        $cid = (string)$srow['category_id'];
+        $formattedSub = formatSubcategory($srow, $countsBySub[$srow['id']] ?? 0, $catNamesById[$cid] ?? $cid);
+        $subcategories[] = $formattedSub;
+        $subsByCat[$cid][] = $formattedSub;
+    }
+
     $categories = [];
-    foreach ($pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC')->fetchAll() as $row) {
+    foreach ($catRows as $row) {
         $liveCount = ($row['id'] === 'all') ? count($products) : ($countsByCat[$row['id']] ?? (int)$row['count']);
-        $categories[] = formatCategory($row, $liveCount);
+        $categories[] = formatCategory($row, $liveCount, $subsByCat[$row['id']] ?? []);
     }
 
     // Orders (all)
@@ -54,6 +75,7 @@ try {
         'admin'          => $admin,
         'products'       => $products,
         'categories'     => $categories,
+        'subcategories'  => $subcategories,
         'orders'         => $orders,
         'reviews'        => $reviews,
         'customRequests' => $customRequests,

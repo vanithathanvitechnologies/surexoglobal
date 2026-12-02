@@ -157,6 +157,8 @@ function formatProduct(array $row): array
         'name'                    => (string)$row['name'],
         'category'                => (string)$row['category'],
         'categoryName'            => (string)($row['category_name'] ?? $row['category']),
+        'subcategory'             => (string)($row['subcategory'] ?? ''),
+        'subcategoryName'         => (string)($row['subcategory_name'] ?? ($row['subcategory'] ?? '')),
         'brand'                   => (string)($row['brand'] ?? 'Surexoglobal'),
         'sku'                     => (string)($row['sku'] ?? ''),
         'price'                   => (float)$row['price'],
@@ -184,16 +186,143 @@ function formatProduct(array $row): array
 /**
  * Format a `categories` table row.
  */
-function formatCategory(array $row, ?int $liveCount = null): array
+function formatCategory(array $row, ?int $liveCount = null, array $subcategories = []): array
 {
     return [
-        'id'          => (string)$row['id'],
-        'name'        => (string)$row['name'],
-        'icon'        => (string)($row['icon'] ?? 'grid'),
-        'count'       => $liveCount !== null ? $liveCount : (int)($row['count'] ?? 0),
-        'image'       => (string)($row['image'] ?? ''),
-        'description' => (string)($row['description'] ?? ''),
+        'id'            => (string)$row['id'],
+        'name'          => (string)$row['name'],
+        'icon'          => (string)($row['icon'] ?? 'grid'),
+        'count'         => $liveCount !== null ? $liveCount : (int)($row['count'] ?? 0),
+        'image'         => sanitizeImageUrl((string)($row['image'] ?? '')),
+        'description'   => (string)($row['description'] ?? ''),
+        'subcategories' => array_values($subcategories),
     ];
+}
+
+/**
+ * Format a `subcategories` table row.
+ */
+function formatSubcategory(array $row, ?int $liveCount = null, ?string $categoryName = null): array
+{
+    return [
+        'id'           => (string)$row['id'],
+        'categoryId'   => (string)$row['category_id'],
+        'categoryName' => $categoryName !== null ? $categoryName : (string)($row['category_name'] ?? $row['category_id']),
+        'name'         => (string)$row['name'],
+        'image'        => sanitizeImageUrl((string)($row['image'] ?? '')),
+        'description'  => (string)($row['description'] ?? ''),
+        'count'        => $liveCount !== null ? $liveCount : (int)($row['count'] ?? 0),
+        'sortOrder'    => (int)($row['sort_order'] ?? 0),
+    ];
+}
+
+/**
+ * Ensure `subcategories` table and `products.subcategory` columns exist on upgraded databases.
+ */
+function ensureSubcategorySchema(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    $tableExists = false;
+    try {
+        $chk = $pdo->query("SHOW TABLES LIKE 'subcategories'");
+        $tableExists = ($chk && $chk->fetchColumn() !== false);
+    } catch (Throwable $e) {
+        $tableExists = false;
+    }
+
+    if (!$tableExists) {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `subcategories` (
+                `id` VARCHAR(100) NOT NULL,
+                `category_id` VARCHAR(100) NOT NULL,
+                `name` VARCHAR(150) NOT NULL,
+                `image` VARCHAR(500) NOT NULL DEFAULT '',
+                `description` TEXT,
+                `count` INT UNSIGNED NOT NULL DEFAULT 0,
+                `sort_order` INT NOT NULL DEFAULT 0,
+                `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                KEY `idx_subcategories_category` (`category_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $seedSubs = [
+            ['sofas-sectionals', 'furniture', 'Sofas & Sectionals', 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80', 'Modern fabric sofas, L-shape sectionals & living room lounges', 1, 1],
+            ['dining-tables', 'furniture', 'Dining Tables', 'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=400&q=80', 'Solid wood & contemporary family dining tables', 1, 2],
+            ['beds-bedroom', 'furniture', 'Beds & Bedroom', 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=400&q=80', 'King & queen wooden beds with hydraulic storage', 1, 3],
+            ['chairs-seating', 'furniture', 'Chairs & Seating', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80', 'Accent armchairs, wooden chairs & ergonomic seating', 1, 4],
+            ['fresh-vegetables', 'vegetables', 'Fresh Vegetables', 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400&q=80', 'Vine-ripened daily farm vegetables', 1, 5],
+            ['organic-greens', 'vegetables', 'Organic Greens', 'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=400&q=80', 'Hydroponic leafy greens & seasonal herbs', 0, 6],
+            ['seasonal-fruits', 'fruits', 'Apples & Orchard Fruits', 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&q=80', 'Crisp Shimla apples & hand-picked orchard fruits', 1, 7],
+            ['fruit-baskets', 'fruits', 'Exotic & Fruit Baskets', 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=400&q=80', 'Assorted seasonal fresh fruit combos', 0, 8],
+            ['mens-casual-shirts', 'mens-fashion', 'Casual Shirts', 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&q=80', 'Oxford, linen & everyday casual button-down shirts', 1, 9],
+            ['mens-polo-tshirts', 'mens-fashion', 'Polo & T-Shirts', 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=400&q=80', 'Classic pique cotton polos & relaxed tees', 1, 10],
+            ['womens-dresses', 'womens-fashion', 'Party & Evening Dresses', 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400&q=80', 'Fit-and-flare, cocktail & festive dresses', 1, 11],
+            ['womens-contemporary', 'womens-fashion', 'Contemporary Styles', 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=400&q=80', 'Everyday workwear, tops & modern silhouettes', 0, 12],
+            ['girls-dresses', 'kids-fashion', 'Girls Frocks & Dresses', 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=400&q=80', 'Organic cotton floral frocks & festive kids wear', 1, 13],
+            ['kids-everyday', 'kids-fashion', 'Kids Everyday Wear', 'https://images.unsplash.com/photo-1514090458221-65bb69cf63e6?w=400&q=80', 'Playful cotton sets & comfortable daily outfits', 0, 14],
+            ['audio-headphones', 'electronics', 'Headphones & Audio', 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80', 'Wireless ANC headphones & studio audio gear', 1, 15],
+            ['smart-wearables', 'electronics', 'Smart Watches & Wearables', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80', 'AMOLED smartwatches & fitness trackers', 1, 16],
+            ['stands-mounts', 'digital-accessories', 'Phone & Desk Stands', 'https://images.unsplash.com/photo-1586105251261-72a756497a11?w=400&q=80', 'Ergonomic aluminum phone & tablet desk mounts', 1, 17],
+            ['chargers-cables', 'digital-accessories', 'Chargers & Tech Gear', 'https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=400&q=80', 'Fast charging adapters, hubs & everyday cables', 0, 18],
+            ['curtains-drapes', 'home-decor', 'Curtains & Drapes', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=400&q=80', 'Thermal blackout curtains & window styling', 1, 19],
+            ['kitchen-appliances', 'kitchen-essentials', 'Kitchen Appliances', 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=400&q=80', 'Digital air fryers & smart countertop appliances', 1, 20],
+            ['cookware-sets', 'kitchen-essentials', 'Cookware & Pots', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=400&q=80', 'Non-stick granite pans, kadhais & cookware combos', 1, 21],
+        ];
+        $insSub = $pdo->prepare(
+            'INSERT IGNORE INTO subcategories (id, category_id, name, image, description, count, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        foreach ($seedSubs as $row) {
+            $insSub->execute($row);
+        }
+    }
+
+    $hasSubCol = false;
+    try {
+        $colChk = $pdo->query("SHOW COLUMNS FROM products LIKE 'subcategory'");
+        $hasSubCol = ($colChk && $colChk->fetchColumn() !== false);
+    } catch (Throwable $e) {
+        $hasSubCol = false;
+    }
+
+    if (!$hasSubCol) {
+        $pdo->exec("ALTER TABLE `products` ADD COLUMN `subcategory` VARCHAR(100) NOT NULL DEFAULT '' AFTER `category_name`");
+        $pdo->exec("ALTER TABLE `products` ADD COLUMN `subcategory_name` VARCHAR(150) NOT NULL DEFAULT '' AFTER `subcategory`");
+        try {
+            $pdo->exec("ALTER TABLE `products` ADD KEY `idx_products_subcategory` (`subcategory`)");
+        } catch (Throwable $e) {
+            // Index may already exist
+        }
+
+        $prodSubMap = [
+            'prod-sofa'         => ['sofas-sectionals', 'Sofas & Sectionals'],
+            'prod-dining-table' => ['dining-tables', 'Dining Tables'],
+            'prod-tomatoes'     => ['fresh-vegetables', 'Fresh Vegetables'],
+            'prod-apples'       => ['seasonal-fruits', 'Apples & Orchard Fruits'],
+            'prod-dress'        => ['womens-dresses', 'Party & Evening Dresses'],
+            'prod-shirt'        => ['mens-casual-shirts', 'Casual Shirts'],
+            'prod-headphones'   => ['audio-headphones', 'Headphones & Audio'],
+            'prod-smartwatch'   => ['smart-wearables', 'Smart Watches & Wearables'],
+            'prod-mobilestand'  => ['stands-mounts', 'Phone & Desk Stands'],
+            'prod-airfryer'     => ['kitchen-appliances', 'Kitchen Appliances'],
+            'prod-curtains'     => ['curtains-drapes', 'Curtains & Drapes'],
+            'prod-wooden-bed'   => ['beds-bedroom', 'Beds & Bedroom'],
+            'prod-chair'        => ['chairs-seating', 'Chairs & Seating'],
+            'prod-cookware'     => ['cookware-sets', 'Cookware & Pots'],
+            'prod-girls-frock'  => ['girls-dresses', 'Girls Frocks & Dresses'],
+            'prod-polo-shirt'   => ['mens-polo-tshirts', 'Polo & T-Shirts'],
+        ];
+        $updProd = $pdo->prepare("UPDATE products SET subcategory = ?, subcategory_name = ? WHERE id = ? AND subcategory = ''");
+        foreach ($prodSubMap as $pid => $subInfo) {
+            $updProd->execute([$subInfo[0], $subInfo[1], $pid]);
+        }
+    }
 }
 
 /**

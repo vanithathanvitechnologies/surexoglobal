@@ -20,7 +20,7 @@ try {
     requireAdmin($pdo);
 
     $folder = trim((string)($_POST['folder'] ?? $_GET['folder'] ?? 'products'));
-    if (!in_array($folder, ['products', 'categories', 'avatars', 'requests'], true)) {
+    if (!in_array($folder, ['products', 'categories', 'subcategories', 'avatars', 'requests'], true)) {
         $folder = 'products';
     }
 

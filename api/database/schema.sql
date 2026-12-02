@@ -36,6 +36,23 @@ CREATE TABLE IF NOT EXISTS `categories` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
+-- 2B. Subcategories Table
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `subcategories` (
+  `id` VARCHAR(100) NOT NULL,
+  `category_id` VARCHAR(100) NOT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `image` VARCHAR(500) NOT NULL DEFAULT '',
+  `description` TEXT,
+  `count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_subcategories_category` (`category_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
 -- 3. Products Table
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `products` (
@@ -43,6 +60,8 @@ CREATE TABLE IF NOT EXISTS `products` (
   `name` VARCHAR(255) NOT NULL,
   `category` VARCHAR(100) NOT NULL DEFAULT 'furniture',
   `category_name` VARCHAR(150) NOT NULL DEFAULT 'Furniture',
+  `subcategory` VARCHAR(100) NOT NULL DEFAULT '',
+  `subcategory_name` VARCHAR(150) NOT NULL DEFAULT '',
   `brand` VARCHAR(150) NOT NULL DEFAULT 'Surexoglobal',
   `sku` VARCHAR(100) NOT NULL DEFAULT '',
   `price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -68,6 +87,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_products_category` (`category`),
+  KEY `idx_products_subcategory` (`subcategory`),
   KEY `idx_products_sku` (`sku`),
   KEY `idx_products_stock` (`in_stock`),
   KEY `idx_products_trending` (`is_trending`),
@@ -308,15 +328,40 @@ INSERT INTO `categories` (`id`, `name`, `icon`, `count`, `image`, `description`,
 ('kitchen-essentials', 'Kitchen Essentials', 'pot', 50, 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=300&q=80', 'Air fryers, granite cookware sets & kitchen tools', 11)
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
+-- Subcategories (20)
+INSERT INTO `subcategories` (`id`, `category_id`, `name`, `image`, `description`, `count`, `sort_order`) VALUES
+('sofas-sectionals', 'furniture', 'Sofas & Sectionals', 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=80', 'Modern fabric sofas, L-shape sectionals & living room lounges', 1, 1),
+('dining-tables', 'furniture', 'Dining Tables', 'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=400&q=80', 'Solid wood & contemporary family dining tables', 1, 2),
+('beds-bedroom', 'furniture', 'Beds & Bedroom', 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=400&q=80', 'King & queen wooden beds with hydraulic storage', 1, 3),
+('chairs-seating', 'furniture', 'Chairs & Seating', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&q=80', 'Accent armchairs, wooden chairs & ergonomic seating', 1, 4),
+('fresh-vegetables', 'vegetables', 'Fresh Vegetables', 'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400&q=80', 'Vine-ripened daily farm vegetables', 1, 5),
+('organic-greens', 'vegetables', 'Organic Greens', 'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?w=400&q=80', 'Hydroponic leafy greens & seasonal herbs', 0, 6),
+('seasonal-fruits', 'fruits', 'Apples & Orchard Fruits', 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&q=80', 'Crisp Shimla apples & hand-picked orchard fruits', 1, 7),
+('fruit-baskets', 'fruits', 'Exotic & Fruit Baskets', 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?w=400&q=80', 'Assorted seasonal fresh fruit combos', 0, 8),
+('mens-casual-shirts', 'mens-fashion', 'Casual Shirts', 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&q=80', 'Oxford, linen & everyday casual button-down shirts', 1, 9),
+('mens-polo-tshirts', 'mens-fashion', 'Polo & T-Shirts', 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=400&q=80', 'Classic pique cotton polos & relaxed tees', 1, 10),
+('womens-dresses', 'womens-fashion', 'Party & Evening Dresses', 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=400&q=80', 'Fit-and-flare, cocktail & festive dresses', 1, 11),
+('womens-contemporary', 'womens-fashion', 'Contemporary Styles', 'https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=400&q=80', 'Everyday workwear, tops & modern silhouettes', 0, 12),
+('girls-dresses', 'kids-fashion', 'Girls Frocks & Dresses', 'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=400&q=80', 'Organic cotton floral frocks & festive kids wear', 1, 13),
+('kids-everyday', 'kids-fashion', 'Kids Everyday Wear', 'https://images.unsplash.com/photo-1514090458221-65bb69cf63e6?w=400&q=80', 'Playful cotton sets & comfortable daily outfits', 0, 14),
+('audio-headphones', 'electronics', 'Headphones & Audio', 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&q=80', 'Wireless ANC headphones & studio audio gear', 1, 15),
+('smart-wearables', 'electronics', 'Smart Watches & Wearables', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=80', 'AMOLED smartwatches & fitness trackers', 1, 16),
+('stands-mounts', 'digital-accessories', 'Phone & Desk Stands', 'https://images.unsplash.com/photo-1586105251261-72a756497a11?w=400&q=80', 'Ergonomic aluminum phone & tablet desk mounts', 1, 17),
+('chargers-cables', 'digital-accessories', 'Chargers & Tech Gear', 'https://images.unsplash.com/photo-1584438784894-089d6a62b8fa?w=400&q=80', 'Fast charging adapters, hubs & everyday cables', 0, 18),
+('curtains-drapes', 'home-decor', 'Curtains & Drapes', 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=400&q=80', 'Thermal blackout curtains & window styling', 1, 19),
+('kitchen-appliances', 'kitchen-essentials', 'Kitchen Appliances', 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=400&q=80', 'Digital air fryers & smart countertop appliances', 1, 20),
+('cookware-sets', 'kitchen-essentials', 'Cookware & Pots', 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=400&q=80', 'Non-stick granite pans, kadhais & cookware combos', 1, 21)
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `category_id` = VALUES(`category_id`), `image` = VALUES(`image`);
+
 -- Products (15)
 INSERT INTO `products` (
-  `id`, `name`, `category`, `category_name`, `brand`, `sku`, `price`, `original_price`, `discount`,
+  `id`, `name`, `category`, `category_name`, `subcategory`, `subcategory_name`, `brand`, `sku`, `price`, `original_price`, `discount`,
   `rating`, `reviews_count`, `admin_default_rating`, `admin_default_review_count`, `customer_reviews_count`,
   `in_stock`, `is_trending`, `is_best_seller`, `image`, `gallery`, `colors`, `materials`, `sizes`,
   `description`, `features`, `specifications`
 ) VALUES
 (
-  'prod-sofa', 'Modern Fabric Sofa', 'furniture', 'Furniture', 'FurniHome', 'FH-SF-001', 24999.00, 32999.00, '24% OFF',
+  'prod-sofa', 'Modern Fabric Sofa', 'furniture', 'Furniture', 'sofas-sectionals', 'Sofas & Sectionals', 'FurniHome', 'FH-SF-001', 24999.00, 32999.00, '24% OFF',
   4.5, 120, 4.5, 120, 0, 1, 1, 1,
   'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80',
   '["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=80","https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?w=800&q=80","https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80","https://images.unsplash.com/photo-1550581190-9c1c48d21d6c?w=800&q=80"]',
@@ -328,7 +373,7 @@ INSERT INTO `products` (
   '{"Brand":"FurniHome","Model":"FH-SF-001","Material":"High-density Foam & Fabric","Color":"Warm Ash Grey","Dimensions":"180 cm (W) x 85 cm (D) x 75 cm (H)","Weight":"35 kg","Style":"Contemporary Modern","Warranty":"1 Year Comprehensive"}'
 ),
 (
-  'prod-dining-table', 'Wooden Dining Table', 'furniture', 'Furniture', 'Home Living', 'HL-DT-012', 14999.00, 19999.00, '25% OFF',
+  'prod-dining-table', 'Wooden Dining Table', 'furniture', 'Furniture', 'dining-tables', 'Dining Tables', 'Home Living', 'HL-DT-012', 14999.00, 19999.00, '25% OFF',
   4.4, 180, 4.4, 180, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=800&q=80',
   '["https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?w=800&q=80","https://images.unsplash.com/photo-1533090161767-e6ffed986c88?w=800&q=80"]',
@@ -340,7 +385,7 @@ INSERT INTO `products` (
   '{"Brand":"Home Living","Model":"HL-DT-012","Material":"Solid Wood","Color":"Honey Brown Teak","Dimensions":"150 cm (L) x 90 cm (W) x 76 cm (H)","Weight":"42 kg","Warranty":"3 Years"}'
 ),
 (
-  'prod-tomatoes', 'Fresh Tomatoes', 'vegetables', 'Vegetables', 'Surexoglobal Fresh', 'SM-VG-001', 49.00, 60.00, '18% OFF',
+  'prod-tomatoes', 'Fresh Tomatoes', 'vegetables', 'Vegetables', 'fresh-vegetables', 'Fresh Vegetables', 'Surexoglobal Fresh', 'SM-VG-001', 49.00, 60.00, '18% OFF',
   4.6, 320, 4.6, 320, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=800&q=80',
   '["https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=800&q=80"]',
@@ -352,7 +397,7 @@ INSERT INTO `products` (
   '{"Brand":"Surexoglobal Fresh","Weight":"1 kg pack","Origin":"Locally Farmed Tamil Nadu","Shelf Life":"4-5 Days at ambient temperature"}'
 ),
 (
-  'prod-apples', 'Fresh Apples (Shimla Royal Delicious)', 'fruits', 'Fruits', 'Surexoglobal Fresh', 'SM-FR-004', 99.00, 130.00, '24% OFF',
+  'prod-apples', 'Fresh Apples (Shimla Royal Delicious)', 'fruits', 'Fruits', 'seasonal-fruits', 'Apples & Orchard Fruits', 'Surexoglobal Fresh', 'SM-FR-004', 99.00, 130.00, '24% OFF',
   4.6, 310, 4.6, 310, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=800&q=80',
   '["https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=800&q=80"]',
@@ -364,7 +409,7 @@ INSERT INTO `products` (
   '{"Brand":"Surexoglobal Fresh","Weight":"1 kg Box","Origin":"Himachal Pradesh, India","Grade":"Grade A Export"}'
 ),
 (
-  'prod-dress', 'Women\'s Party Dress', 'womens-fashion', 'Women\'s Fashion', 'Global Style', 'GS-WD-108', 1499.00, 1999.00, '40% OFF',
+  'prod-dress', 'Women\'s Party Dress', 'womens-fashion', 'Women\'s Fashion', 'womens-dresses', 'Party & Evening Dresses', 'Global Style', 'GS-WD-108', 1499.00, 1999.00, '40% OFF',
   4.5, 210, 4.5, 210, 0, 1, 0, 1,
   'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=80',
   '["https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=80"]',
@@ -376,7 +421,7 @@ INSERT INTO `products` (
   '{"Brand":"Global Style","Care":"Gentle Machine Wash","Occasion":"Evening / Festive / Party","Fit":"Fit & Flare"}'
 ),
 (
-  'prod-shirt', 'Men\'s Casual Shirt', 'mens-fashion', 'Men\'s Fashion', 'Global Tech Style', 'GTS-MS-045', 699.00, 999.00, '30% OFF',
+  'prod-shirt', 'Men\'s Casual Shirt', 'mens-fashion', 'Men\'s Fashion', 'mens-casual-shirts', 'Casual Shirts', 'Global Tech Style', 'GTS-MS-045', 699.00, 999.00, '30% OFF',
   4.4, 190, 4.4, 190, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=80',
   '["https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=80"]',
@@ -388,7 +433,7 @@ INSERT INTO `products` (
   '{"Brand":"Global Tech Style","Sleeve":"Full Sleeve","Collar":"Spread Collar","Pattern":"Solid Oxford"}'
 ),
 (
-  'prod-headphones', 'Wireless Headphones ANC', 'electronics', 'Electronics', 'Global Tech', 'GT-WH-300', 1999.00, 2999.00, '33% OFF',
+  'prod-headphones', 'Wireless Headphones ANC', 'electronics', 'Electronics', 'audio-headphones', 'Headphones & Audio', 'Global Tech', 'GT-WH-300', 1999.00, 2999.00, '33% OFF',
   4.6, 270, 4.6, 270, 0, 1, 1, 1,
   'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80',
   '["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80"]',
@@ -400,7 +445,7 @@ INSERT INTO `products` (
   '{"Brand":"Global Tech","Battery":"500 mAh Li-ion","Driver":"40 mm Dynamic","Warranty":"1 Year Brand Replacement"}'
 ),
 (
-  'prod-smartwatch', 'Smart Watch Series 9', 'electronics', 'Electronics', 'Global Tech', 'GT-SW-900', 2499.00, 3999.00, '38% OFF',
+  'prod-smartwatch', 'Smart Watch Series 9', 'electronics', 'Electronics', 'smart-wearables', 'Smart Watches & Wearables', 'Global Tech', 'GT-SW-900', 2499.00, 3999.00, '38% OFF',
   4.5, 220, 4.5, 220, 0, 1, 0, 1,
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80',
   '["https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80"]',
@@ -412,7 +457,7 @@ INSERT INTO `products` (
   '{"Brand":"Global Tech","Display":"1.96\\" 410x502 AMOLED","Compatibility":"Android & iOS","Battery":"300 mAh (7 Days)"}'
 ),
 (
-  'prod-mobilestand', 'Adjustable Mobile Stand', 'digital-accessories', 'Digital Accessories', 'Surexoglobal Basics', 'SM-MS-009', 299.00, 499.00, '40% OFF',
+  'prod-mobilestand', 'Adjustable Mobile Stand', 'digital-accessories', 'Digital Accessories', 'stands-mounts', 'Phone & Desk Stands', 'Surexoglobal Basics', 'SM-MS-009', 299.00, 499.00, '40% OFF',
   4.4, 160, 4.4, 160, 0, 0, 0, 0,
   'https://images.unsplash.com/photo-1586105251261-72a756497a11?w=800&q=80',
   '["https://images.unsplash.com/photo-1586105251261-72a756497a11?w=800&q=80"]',
@@ -424,7 +469,7 @@ INSERT INTO `products` (
   '{"Brand":"Surexoglobal Basics","Weight":"180 g","Material":"CNC Aluminum Alloy"}'
 ),
 (
-  'prod-airfryer', 'Rapid Air Fryer 4.5L', 'kitchen-essentials', 'Kitchen Essentials', 'Premium Kitchen', 'PK-AF-450', 3999.00, 5999.00, '33% OFF',
+  'prod-airfryer', 'Rapid Air Fryer 4.5L', 'kitchen-essentials', 'Kitchen Essentials', 'kitchen-appliances', 'Kitchen Appliances', 'Premium Kitchen', 'PK-AF-450', 3999.00, 5999.00, '33% OFF',
   4.6, 200, 4.6, 200, 0, 1, 1, 1,
   'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=800&q=80',
   '["https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?w=800&q=80"]',
@@ -436,7 +481,7 @@ INSERT INTO `products` (
   '{"Brand":"Premium Kitchen","Capacity":"4.5 Liters","Power":"1400 Watts","Warranty":"2 Years Replacement"}'
 ),
 (
-  'prod-curtains', 'Blackout Curtains Set (2 Panels)', 'home-decor', 'Home Decor', 'Home Living', 'HL-CT-022', 899.00, 1299.00, '31% OFF',
+  'prod-curtains', 'Blackout Curtains Set (2 Panels)', 'home-decor', 'Home Decor', 'curtains-drapes', 'Curtains & Drapes', 'Home Living', 'HL-CT-022', 899.00, 1299.00, '31% OFF',
   4.5, 140, 4.5, 140, 0, 1, 0, 0,
   'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&q=80',
   '["https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&q=80"]',
@@ -448,7 +493,7 @@ INSERT INTO `products` (
   '{"Brand":"Home Living","Set":"2 Panels","Dimensions":"4 ft x 7 ft each"}'
 ),
 (
-  'prod-wooden-bed', 'King Size Wooden Bed with Storage', 'furniture', 'Furniture', 'FurniHome', 'FH-BD-301', 12999.00, 16999.00, '24% OFF',
+  'prod-wooden-bed', 'King Size Wooden Bed with Storage', 'furniture', 'Furniture', 'beds-bedroom', 'Beds & Bedroom', 'FurniHome', 'FH-BD-301', 12999.00, 16999.00, '24% OFF',
   4.4, 120, 4.4, 120, 0, 1, 0, 1,
   'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80',
   '["https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&q=80"]',
@@ -460,7 +505,7 @@ INSERT INTO `products` (
   '{"Brand":"FurniHome","Size":"King Size (78 x 72 inches)","Storage":"Hydraulic Lift-Up (800 L)","Warranty":"3 Years Warranty"}'
 ),
 (
-  'prod-chair', 'Premium Wooden Chair', 'furniture', 'Furniture', 'FurniHome', 'FH-CH-091', 8999.00, 16999.00, '31% OFF',
+  'prod-chair', 'Premium Wooden Chair', 'furniture', 'Furniture', 'chairs-seating', 'Chairs & Seating', 'FurniHome', 'FH-CH-091', 8999.00, 16999.00, '31% OFF',
   4.5, 124, 4.5, 124, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80',
   '["https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80"]',
@@ -472,7 +517,7 @@ INSERT INTO `products` (
   '{"Brand":"FurniHome","Weight Capacity":"150 kg","Warranty":"2 Years"}'
 ),
 (
-  'prod-cookware', 'Non-Stick Cookware 4-Piece Set', 'kitchen-essentials', 'Kitchen Essentials', 'KitchenPro', 'KP-CW-400', 2499.00, 3999.00, '38% OFF',
+  'prod-cookware', 'Non-Stick Cookware 4-Piece Set', 'kitchen-essentials', 'Kitchen Essentials', 'cookware-sets', 'Cookware & Pots', 'KitchenPro', 'KP-CW-400', 2499.00, 3999.00, '38% OFF',
   4.6, 400, 4.6, 400, 0, 1, 0, 1,
   'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80',
   '["https://images.unsplash.com/photo-1556911220-e15b29be8c8f?w=800&q=80"]',
@@ -484,7 +529,7 @@ INSERT INTO `products` (
   '{"Brand":"KitchenPro","Coating":"Granite Greblon Non-Stick","Compatibility":"Induction & Gas","Warranty":"2 Years"}'
 ),
 (
-  'prod-girls-frock', 'Girls Frock (Velcom Blossom Edition)', 'kids-fashion', 'Kids\' Fashion', 'Kids Club', 'KC-GF-082', 799.00, 1499.00, '47% OFF',
+  'prod-girls-frock', 'Girls Frock (Velcom Blossom Edition)', 'kids-fashion', 'Kids\' Fashion', 'girls-dresses', 'Girls Frocks & Dresses', 'Kids Club', 'KC-GF-082', 799.00, 1499.00, '47% OFF',
   4.7, 60, 4.7, 60, 0, 1, 0, 1,
   'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=800&q=80',
   '["https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=800&q=80"]',
@@ -496,7 +541,7 @@ INSERT INTO `products` (
   '{"Brand":"Kids Club","Fabric":"100% Organic Cotton","Care":"Gentle Hand Wash"}'
 ),
 (
-  'prod-polo-shirt', 'Men\'s Polo T-Shirt', 'mens-fashion', 'Men\'s Fashion', 'Surexoglobal Basics', 'SM-PT-103', 599.00, 999.00, '40% OFF',
+  'prod-polo-shirt', 'Men\'s Polo T-Shirt', 'mens-fashion', 'Men\'s Fashion', 'mens-polo-tshirts', 'Polo & T-Shirts', 'Surexoglobal Basics', 'SM-PT-103', 599.00, 999.00, '40% OFF',
   4.5, 740, 4.5, 740, 0, 1, 1, 0,
   'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&q=80',
   '["https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&q=80"]',
@@ -507,7 +552,10 @@ INSERT INTO `products` (
   '["220 GSM Pique Cotton","No-curl collar tips","Classic 2-button placket"]',
   '{"Brand":"Surexoglobal Basics","Fit":"Regular Fit","Pattern":"Solid Pique"}'
 )
-ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+ON DUPLICATE KEY UPDATE
+  `name` = VALUES(`name`),
+  `subcategory` = IF(`subcategory` = '', VALUES(`subcategory`), `subcategory`),
+  `subcategory_name` = IF(`subcategory_name` = '', VALUES(`subcategory_name`), `subcategory_name`);
 
 -- Customers (5) — default password for demo customers is "customer123"
 INSERT INTO `customers` (`id`, `name`, `email`, `password_hash`, `mobile`, `avatar`, `city`, `state`, `total_orders`, `total_spent`, `role`, `status`, `joined_date`) VALUES

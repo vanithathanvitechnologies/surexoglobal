@@ -17,6 +17,7 @@ $method = getRequestMethod();
 
 try {
     $pdo = Database::getConnection();
+    ensureSubcategorySchema($pdo);
     requireAdmin($pdo);
 
     if ($method === 'GET') {
@@ -67,6 +68,16 @@ try {
             $categoryName = (string)($cStmt->fetchColumn() ?: $category);
         }
 
+        $subcategory = trim((string)($input['subcategory'] ?? ''));
+        $subcategoryName = trim((string)($input['subcategoryName'] ?? ''));
+        if ($subcategory !== '' && $subcategoryName === '') {
+            $scStmt = $pdo->prepare('SELECT name FROM subcategories WHERE id = ? LIMIT 1');
+            $scStmt->execute([$subcategory]);
+            $subcategoryName = (string)($scStmt->fetchColumn() ?: $subcategory);
+        } elseif ($subcategory === '') {
+            $subcategoryName = '';
+        }
+
         $brand = trim((string)($input['brand'] ?? 'Surexoglobal')) ?: 'Surexoglobal';
         $sku = trim((string)($input['sku'] ?? '')) ?: ('SKU-' . substr((string)time(), -6));
         $originalPrice = (isset($input['originalPrice']) && $input['originalPrice'] !== '' && $input['originalPrice'] !== null)
@@ -97,14 +108,14 @@ try {
 
         $ins = $pdo->prepare(
             'INSERT INTO products (
-                id, name, category, category_name, brand, sku, price, original_price, discount,
+                id, name, category, category_name, subcategory, subcategory_name, brand, sku, price, original_price, discount,
                 rating, reviews_count, admin_default_rating, admin_default_review_count, customer_reviews_count,
                 in_stock, is_trending, is_best_seller, image, gallery, colors, materials, sizes,
                 description, features, specifications
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $ins->execute([
-            $id, $name, $category, $categoryName, $brand, $sku, $price, $originalPrice, $discount,
+            $id, $name, $category, $categoryName, $subcategory, $subcategoryName, $brand, $sku, $price, $originalPrice, $discount,
             round($adminDefaultRating, 1), $adminDefaultReviewCount, round($adminDefaultRating, 1), $adminDefaultReviewCount,
             $inStock, $isTrending, $isBestSeller, $image,
             json_encode($gallery, JSON_UNESCAPED_SLASHES),
@@ -165,6 +176,15 @@ try {
         $name = isset($input['name']) ? trim((string)$input['name']) : (string)$existing['name'];
         $category = isset($input['category']) ? trim((string)$input['category']) : (string)$existing['category'];
         $categoryName = isset($input['categoryName']) ? trim((string)$input['categoryName']) : (string)$existing['category_name'];
+        $subcategory = array_key_exists('subcategory', $input) ? trim((string)$input['subcategory']) : (string)($existing['subcategory'] ?? '');
+        $subcategoryName = array_key_exists('subcategoryName', $input) ? trim((string)$input['subcategoryName']) : (string)($existing['subcategory_name'] ?? '');
+        if ($subcategory !== '' && $subcategoryName === '') {
+            $scStmt = $pdo->prepare('SELECT name FROM subcategories WHERE id = ? LIMIT 1');
+            $scStmt->execute([$subcategory]);
+            $subcategoryName = (string)($scStmt->fetchColumn() ?: $subcategory);
+        } elseif ($subcategory === '') {
+            $subcategoryName = '';
+        }
         $brand = isset($input['brand']) ? trim((string)$input['brand']) : (string)$existing['brand'];
         $sku = isset($input['sku']) ? trim((string)$input['sku']) : (string)$existing['sku'];
         $price = isset($input['price']) ? (float)$input['price'] : (float)$existing['price'];
@@ -205,7 +225,7 @@ try {
 
         $upd = $pdo->prepare(
             'UPDATE products SET
-                name = ?, category = ?, category_name = ?, brand = ?, sku = ?,
+                name = ?, category = ?, category_name = ?, subcategory = ?, subcategory_name = ?, brand = ?, sku = ?,
                 price = ?, original_price = ?, discount = ?,
                 admin_default_rating = ?, admin_default_review_count = ?,
                 in_stock = ?, is_trending = ?, is_best_seller = ?,
@@ -214,7 +234,7 @@ try {
              WHERE id = ?'
         );
         $upd->execute([
-            $name, $category, $categoryName, $brand, $sku,
+            $name, $category, $categoryName, $subcategory, $subcategoryName, $brand, $sku,
             $price, $originalPrice, $discount,
             round($adminDefaultRating, 1), $adminDefaultReviewCount,
             $inStock, $isTrending, $isBestSeller,

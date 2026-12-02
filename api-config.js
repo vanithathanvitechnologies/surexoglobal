@@ -188,6 +188,9 @@
       getCategories: function () {
         return request("website/categories.php", { method: "GET", scope: "website" });
       },
+      getSubcategories: function (params) {
+        return request("website/subcategories.php" + qs(params), { method: "GET", scope: "website" });
+      },
       submitReview: function (payload) {
         return request("website/reviews.php", { method: "POST", body: payload, scope: "website" });
       },
@@ -370,6 +373,26 @@
       },
       deleteCategory: function (id) {
         return request("admin/categories.php" + qs({ id: id }), {
+          method: "DELETE",
+          body: { id: id },
+          scope: "admin",
+        });
+      },
+      getSubcategories: function (params) {
+        return request("admin/subcategories.php" + qs(params), { method: "GET", scope: "admin" });
+      },
+      addSubcategory: function (payload) {
+        return request("admin/subcategories.php", { method: "POST", body: payload, scope: "admin" });
+      },
+      updateSubcategory: function (id, payload) {
+        return request("admin/subcategories.php" + qs({ id: id }), {
+          method: "PUT",
+          body: Object.assign({ id: id }, payload),
+          scope: "admin",
+        });
+      },
+      deleteSubcategory: function (id) {
+        return request("admin/subcategories.php" + qs({ id: id }), {
           method: "DELETE",
           body: { id: id },
           scope: "admin",

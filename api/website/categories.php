@@ -15,6 +15,7 @@ if (getRequestMethod() !== 'GET') {
 
 try {
     $pdo = Database::getConnection();
+    ensureSubcategorySchema($pdo);
 
     $countRows = $pdo->query('SELECT category, COUNT(*) AS cnt FROM products GROUP BY category')->fetchAll();
     $counts = [];
@@ -24,11 +25,28 @@ try {
         $totalProducts += (int)$cr['cnt'];
     }
 
-    $stmt = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC');
+    $subCountRows = $pdo->query("SELECT subcategory, COUNT(*) AS cnt FROM products WHERE subcategory <> '' GROUP BY subcategory")->fetchAll();
+    $subCounts = [];
+    foreach ($subCountRows as $scr) {
+        $subCounts[$scr['subcategory']] = (int)$scr['cnt'];
+    }
+
+    $catRows = $pdo->query('SELECT * FROM categories ORDER BY sort_order ASC, name ASC')->fetchAll();
+    $catNames = [];
+    foreach ($catRows as $crow) {
+        $catNames[$crow['id']] = (string)$crow['name'];
+    }
+
+    $subsByCat = [];
+    foreach ($pdo->query('SELECT * FROM subcategories ORDER BY sort_order ASC, name ASC')->fetchAll() as $srow) {
+        $cid = (string)$srow['category_id'];
+        $subsByCat[$cid][] = formatSubcategory($srow, $subCounts[$srow['id']] ?? 0, $catNames[$cid] ?? $cid);
+    }
+
     $categories = [];
-    foreach ($stmt->fetchAll() as $row) {
+    foreach ($catRows as $row) {
         $liveCount = ($row['id'] === 'all') ? $totalProducts : ($counts[$row['id']] ?? (int)$row['count']);
-        $categories[] = formatCategory($row, $liveCount);
+        $categories[] = formatCategory($row, $liveCount, $subsByCat[$row['id']] ?? []);
     }
 
     jsonSuccess($categories, 'Categories fetched', 200, ['total' => count($categories)]);

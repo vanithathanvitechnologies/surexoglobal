@@ -16,6 +16,7 @@ if (getRequestMethod() !== 'GET') {
 
 try {
     $pdo = Database::getConnection();
+    ensureSubcategorySchema($pdo);
 
     // Single product by ID
     if (!empty($_GET['id'])) {
@@ -46,10 +47,15 @@ try {
         $params[] = trim((string)$_GET['category']);
     }
 
+    if (!empty($_GET['subcategory']) && $_GET['subcategory'] !== 'all') {
+        $where[] = 'subcategory = ?';
+        $params[] = trim((string)$_GET['subcategory']);
+    }
+
     if (!empty($_GET['search'])) {
         $term = '%' . trim((string)$_GET['search']) . '%';
-        $where[] = '(name LIKE ? OR brand LIKE ? OR category_name LIKE ? OR sku LIKE ? OR description LIKE ?)';
-        array_push($params, $term, $term, $term, $term, $term);
+        $where[] = '(name LIKE ? OR brand LIKE ? OR category_name LIKE ? OR subcategory_name LIKE ? OR sku LIKE ? OR description LIKE ?)';
+        array_push($params, $term, $term, $term, $term, $term, $term);
     }
 
     if (!empty($_GET['brand'])) {
